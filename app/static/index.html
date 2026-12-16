@@ -1,87 +1,34 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>校园社群推荐与审核平台</title>
-<style>
-:root{--bg:#0f1216;--card:#171b21;--line:#262c35;--fg:#e6e9ef;--dim:#9aa4b2;--acc:#4c8dff;--ok:#3ecf8e;--warn:#f5a524;--bad:#f2555a}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-header h1{font-size:17px;margin:0;font-weight:600}
-.badge{font-size:12px;color:var(--dim);border:1px solid var(--line);padding:2px 8px;border-radius:999px}
-main{max-width:1080px;margin:0 auto;padding:22px;display:grid;gap:18px}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-section h2{font-size:14px;margin:0 0 12px;color:var(--dim);font-weight:600;letter-spacing:.04em}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-input,select{background:#0f1216;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:9px 11px;font-size:14px;flex:1;min-width:180px}
-button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:14px;cursor:pointer}
-button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#12161b}
-.card .t{font-weight:600;margin-bottom:4px}
-.card .m{font-size:12px;color:var(--dim)}
-.card .r{font-size:13px;margin-top:8px;color:#cfd6e2;border-left:2px solid var(--acc);padding-left:8px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
-th{color:var(--dim);font-weight:600}
-.tag{font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid}
-.tag.normal{color:var(--ok);border-color:var(--ok)}
-.tag.ad{color:var(--warn);border-color:var(--warn)}
-.tag.abuse,.tag.privacy{color:var(--bad);border-color:var(--bad)}
-.muted{color:var(--dim);font-size:13px}
-</style>
-</head>
-<body>
-<header>
-  <h1>校园社群推荐与审核平台</h1>
-  <span class="badge" id="stat">加载中</span>
-</header>
-<main>
-  <section>
-    <h2>身份</h2>
-    <div class="row">
-      <input id="uid" value="u0001" placeholder="用户编号 u0001"/>
-      <button onclick="login()">进入社群</button>
-      <span class="muted" id="who"></span>
-    </div>
-  </section>
-
-  <section>
-    <h2>发布内容（先审核，再进推荐池）</h2>
-    <div class="row">
-      <input id="txt" placeholder="说点什么，例如：今晚七点图书馆自习，有人一起吗"/>
-      <button onclick="publish()">发布</button>
-    </div>
-    <div id="auditBox" class="muted" style="margin-top:10px"></div>
-  </section>
-
-  <section>
-    <h2>推荐流</h2>
-    <div class="row" style="margin-bottom:12px">
-      <select id="k"><option>5</option><option selected>10</option><option>20</option></select>
-      <button onclick="rec()">刷新推荐</button>
-      <span class="muted">每条推荐都附带可核验的理由</span>
-    </div>
-    <div class="cards" id="recs"></div>
-  </section>
-
-  <section>
-    <h2>审核记录</h2>
-    <table><thead><tr><th>内容</th><th>标签</th><th>置信度</th><th>证据</th></tr></thead>
-    <tbody id="logs"></tbody></table>
-  </section>
-</main>
-<script>
-const $=s=>document.querySelector(s);
-async function api(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error((await r.json()).detail||r.status);return r.json();}
-async function stats(){const s=await api('/api/stats');$('#stat').textContent=`${s.users} 用户 · ${s.items} 内容 · ${s.interactions} 交互 · ${s.llm_model}`;}
-async function login(){const uid=$('#uid').value.trim();try{const r=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:uid})});$('#who').textContent='当前：'+r.name;rec();}catch(e){alert(e.message);}}
-async function publish(){const t=$('#txt').value.trim();if(!t)return;try{const r=await api('/api/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t})});$('#auditBox').innerHTML=`审核结果 <span class="tag ${r.audit.label}">${r.audit.label}</span> 置信度 ${r.audit.confidence} · 证据「${r.audit.evidence}」 · ${r.published?'已发布':'已拦截'}`;$('#txt').value='';logs();}catch(e){alert(e.message);}}
-async function rec(){const uid=$('#uid').value.trim(),k=$('#k').value;try{const list=await api(`/api/recommend?user_id=${uid}&k=${k}`);$('#recs').innerHTML=list.length?list.map(x=>`<div class="card"><div class="t">${x.title}</div><div class="m">${x.category} · 分数 ${x.score}</div><div class="r">${x.reason}</div></div>`).join(''):'<div class="muted">暂无推荐</div>';}catch(e){$('#recs').innerHTML=`<div class="muted">${e.message}</div>`;}}
-async function logs(){const l=await api('/api/audit?limit=15');$('#logs').innerHTML=l.slice().reverse().map(x=>`<tr><td>${x.text.slice(0,26)}</td><td><span class="tag ${x.label}">${x.label}</span></td><td>${x.confidence}</td><td class="muted">${x.evidence}</td></tr>`).join('');}
-stats();logs();setInterval(stats,15000);
-</script>
-</body>
-</html>
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知邻 · 校园社群</title><link rel="stylesheet" href="/static/ui.css"></head>
+<body><header><div class="wrap bar"><strong class="logo"><i>知</i> 知邻 <small>校园社群</small></strong>
+<nav hidden><button data-go="feed">推荐流</button><button data-go="write">发布内容</button><button data-go="log">审核记录</button></nav>
+<button id="exit" hidden>切换账号</button><small id="status">读取数据中</small></div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="login">
+<div class="intro"><b>校园社群推荐与内容审核平台</b>
+<h1>看看同学们<br>最近在关注什么<span>。</span></h1>
+<p>从课程资料到社团活动，发现你还没读过的内容。<br>每条推荐都可以查看依据。</p>
+<div id="counts"></div></div>
+<form id="enter" class="paper"><h2>进入社群</h2><p>使用合成数据中的用户编号体验</p>
+<label for="uid">用户编号</label><input id="uid" value="u0301" required maxlength="5" autocomplete="off">
+<div class="row chips"><button type="button" data-uid="u0301">普通用户 u0301</button><button type="button" data-uid="u0261">冷启动 u0261</button></div>
+<button class="primary wide">登录并查看推荐</button><small>课堂模拟登录 · 编号范围 u0001 至 u0320</small></form>
+</section>
+<section id="feed" hidden><div class="heading"><div><b class="person"></b><h2>为你推荐</h2><p id="strategy"></p></div>
+<div class="row"><select id="k" aria-label="展示条数"><option value="5">5 条</option><option value="10" selected>10 条</option><option value="20">20 条</option></select>
+<button id="refresh">刷新推荐</button><button class="primary" data-go="write">＋ 发布内容</button></div></div>
+<div id="cards"></div></section>
+<section id="write" hidden><div class="heading"><div><b class="person"></b><h2>发布内容</h2><p>通过审核后，其他同学可以在推荐流中看到这条消息。</p></div></div>
+<div class="columns"><form class="paper" id="compose">
+<label for="cat">内容分类</label><select id="cat"></select>
+<div class="row between"><label for="txt">正文</label><small id="length">0 / 500</small></div>
+<textarea id="txt" maxlength="500" placeholder="分享活动、提出问题或邀请同学一起学习…" required></textarea>
+<div class="row between"><small>至少 4 个字，请勿发布真实个人信息</small><button id="send" class="primary">提交审核</button></div></form>
+<aside class="paper"><h3>审核反馈</h3><div id="feedback" aria-live="polite"><p>提交后，这里会显示审核标签、原文片段和处理方式。</p></div>
+<button data-go="log" class="link">查看审核记录 →</button></aside></div>
+</section>
+<section id="log" hidden><div class="heading"><div><b class="person"></b><h2>审核记录</h2><p>仅显示当前账号最近 20 条提交。高亮部分对应原文中的连续片段。</p></div>
+<button id="reload">刷新记录</button></div><div id="logs"></div></section>
+</main><script src="/static/ui.js"></script></body></html>
