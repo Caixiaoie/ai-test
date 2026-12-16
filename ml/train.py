@@ -1,185 +1,213 @@
-"""一键复现全部基线实验, 结果写入 reports/。
-
-用法:
-  python ml/train.py --all            # 跑全部
-  python ml/train.py --supervised     # 只跑有监督网格搜索
-  python ml/train.py --recommend      # 只跑推荐对比
-"""
+"""从项目根目录执行 python ml/train.py --all。实验协议固定，在线服务配置不会改变离线测评。"""
 import argparse
 import json
 import os
-import time
+import platform
+from collections import Counter
+from itertools import product
+from pathlib import Path
+import sys
+from datetime import datetime
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
+from ml import data as D, supervised as SV, cluster, recommend as RC, llm_client
+from baseline.ml import recommend as original
+from baseline.ml.llm_client import LLMClient as OldClient
 
-import cluster
-import data as D
-import llm_client
-import recommend as RC
-import supervised as SV
-
-REPORT_DIR = "reports"
+OUT = ROOT / "reports"
+OUT.mkdir(exist_ok=True)
 
 
-def _dump(name, obj):
-    os.makedirs(REPORT_DIR, exist_ok=True)
-    with open(f"{REPORT_DIR}/{name}.json", "w", encoding="utf-8") as f:
-        json.dump(obj, f, ensure_ascii=False, indent=2)
-
-
-def _md(name, lines):
-    os.makedirs(REPORT_DIR, exist_ok=True)
-    with open(f"{REPORT_DIR}/{name}.md", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+def dump(name, obj):
+    text = json.dumps(obj, ensure_ascii=False, indent=2, allow_nan=False)
+    (OUT / (name + ".json")).write_text(text + "\n", encoding="utf8")
+    print("reports/" + name + ".json")
 
 
 def metrics(y, p):
-    acc = float((y == p).mean())
-    f1s = []
-    for c in set(y):
-        tp = int(((y == c) & (p == c)).sum())
-        fp = int(((y != c) & (p == c)).sum())
-        fn = int(((y == c) & (p != c)).sum())
-        f1s.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
-    return {"accuracy": round(acc, 4), "macro_f1": round(float(np.mean(f1s)), 4)}
+    y, p = np.asarray(y), np.asarray(p)
+    f = []
+    for c in np.unique(y):
+        f.append(2 * ((y == c) & (p == c)).sum() / ((y == c).sum() + (p == c).sum()))
+    return dict(accuracy=round(float((y == p).mean()), 5), macro_f1=round(float(np.mean(f)), 5))
 
 
-def run_supervised(d):
-    X, y, vocab, labels = D.build_text_matrix(d["texts"])
-    tr, te = D.train_test_split(list(range(len(y))), 0.25, seed=7)
-    Xtr, Xte, ytr, yte = X[tr], X[te], y[tr], y[te]
-    rows = []
-    for name, kw_grid in [("logreg", {"lr": [0.2, 0.5], "l2": [0.001, 0.01, 0.1]}),
-                          ("knn", {"k": [3, 5, 9]}),
-                          ("nb", {}),
-                          ("tree", {"max_depth": [3, 6, 10]})]:
-        keys = list(kw_grid)
-        for combo in _grid(kw_grid):
-            kw = dict(zip(keys, combo))
-            t0 = time.time()
-            m = SV.MODELS[name](**kw).fit(Xtr, ytr)
-            mt = metrics(yte, m.predict(Xte))
-            rows.append({"model": name, **kw, **mt, "sec": round(time.time() - t0, 2)})
-    rows.sort(key=lambda r: -r["macro_f1"])
-    _dump("supervised", {"labels": labels, "n_train": len(tr), "n_test": len(te),
-                         "results": rows})
-    _md("supervised", ["# 有监督模型基线", "",
-                       f"训练 {len(tr)} 条 / 测试 {len(te)} 条, 标签 {labels}", "",
-                       "| 模型 | 参数 | Accuracy | Macro-F1 | 耗时(s) |",
-                       "|---|---|---|---|---|"] +
-                      [f"| {r['model']} | {({k: v for k, v in r.items() if k not in ('model','accuracy','macro_f1','sec')})} "
-                       f"| {r['accuracy']} | {r['macro_f1']} | {r['sec']} |" for r in rows])
-    return rows
+def describe(d):
+    t = d["texts"]
+    ref = {r["text_id"]: r["template_intent"] for r in D._read(ROOT/"data/reference.csv")}
+    a, b = Counter(r["label"] for r in t), Counter(ref.values())
+    agree = sum(ref[r["text_id"]] == r["label"] for r in t)
+    n = len(t)
+    pe = sum(a[c]*b[c] for c in a)/n**2
+    ca = Counter(r["user_id"] for r in d["inter"])
+    alignment = sum(all(r[k] == ctx[k] for k in ("user_id","item_id","hour","device"))
+                    and int(ctx["is_evening"]) == (int(r["hour"])>=18)
+                    and int(ctx["is_weekend"]) == (datetime.fromisoformat(r["ts"]).weekday()>=5)
+                    for r,ctx in zip(d["inter"], d["context"]))
+    dump("data", dict(seed=20260101, python=platform.python_version(), numpy=np.__version__,
+         rows={k:len(v) for k,v in d.items()}, labels=a, intent=b, unique_text=len({r["text"] for r in t}),
+         source=Counter(r["label_source"] for r in t), agree=agree, agreement=agree/n, chance=pe,
+         kappa=(agree/n-pe)/(1-pe), noise=sum(int(r["is_noise"]) for r in d["inter"]),
+         aligned=alignment, empty_users=len(d["users"])-len(ca), full_users=sum(x==60 for x in ca.values()),
+         distinct_pairs=len({(r["user_id"],r["item_id"]) for r in d["inter"]}),
+         evening=sum(int(r["is_evening"]) for r in d["context"]),
+         weekend=sum(int(r["is_weekend"]) for r in d["context"])))
 
 
-def _grid(spec):
-    if not spec:
-        return [()]
-    out = [()]
-    for v in spec.values():
-        out = [c + (x,) for c in out for x in v]
-    return out
+def supervised(d):
+    # 保留外层与教师相同的测试行。各次内层划分只从剩余 675 条取样。
+    rows, test = D.train_test_split(d["texts"], .25, seed=7)
+    logs, table = [], []
+    for lr,l2 in product((.1,.3,.6,1.),(0,.001,.01,.05,.1)):
+        vals, losses = [], []
+        for seed in (11,23,37):
+            tr, va = D.train_test_split(rows,.2,seed)
+            X,y,v,c = D.build_text_matrix(tr)
+            V,z,*_ = D.build_text_matrix(va,v,c)
+            m = SV.LogisticRegression(lr=lr,l2=l2,epochs=200).fit(X,y)
+            metric = metrics(z,m.predict(V))
+            nll = float(-np.log(m.predict_proba(V)[np.arange(len(z)),z].clip(1e-15)).mean())
+            vals.append(metric["macro_f1"])
+            losses.append(nll)
+            logs.append(dict(lr=lr,l2=l2,seed=seed,train=len(tr),valid=len(va),
+                             **metric,nll=nll,loss=[round(q,8) for q in m.loss_]))
+        table.append(dict(lr=lr,l2=l2,mean=float(np.mean(vals)),std=float(np.std(vals)),nll=float(np.mean(losses))))
+    best = max(table,key=lambda r:r["mean"])
+    chosen = min((r for r in table if r["mean"] >= best["mean"]-.005),key=lambda r:(r["nll"],r["std"]))
+    X,y,v,c = D.build_text_matrix(rows)
+    T,z,*_ = D.build_text_matrix(test,v,c)
+    models = {"logreg":SV.LogisticRegression(lr=chosen["lr"],l2=chosen["l2"],epochs=200),
+              "knn5":SV.KNN(5),"nb":SV.GaussianNB(),"cart6":SV.DecisionTree(6)}
+    held = {name:metrics(z,m.fit(X,y).predict(T)) for name,m in models.items()}
+    # 附加评估，同一原文只允许出现在一侧。参数固定，不用于调参。
+    keys = sorted({t["text"] for t in d["texts"]})
+    _,group_keys = D.train_test_split(keys,.25,7)
+    tr = [r for r in d["texts"] if r["text"] not in group_keys]
+    te = [r for r in d["texts"] if r["text"] in group_keys]
+    X,y,v,c = D.build_text_matrix(tr)
+    T,z,*_ = D.build_text_matrix(te,v,c)
+    stress = metrics(z,models["logreg"].fit(X,y).predict(T))
+    dump("supervised",dict(seed=7,train=len(rows),test=len(test),grid=table,peak=best,chosen=chosen,
+         held=held,seen=sum(t["text"] in {r["text"] for r in rows} for t in test),
+         grouped_test=dict(n=len(te),**stress)))
+    dump("lr_search",logs)
+    curve("lr", [(f"lr={r['lr']}",r["loss"]) for r in logs if r["l2"]==chosen["l2"] and r["seed"]==11],
+          f"训练目标函数   L2 = {chosen['l2']}   seed = 11")
 
 
-def run_cluster(d):
-    R = D.build_matrix(d["inter"], len(d["users"]), len(d["items"]))
-    X = R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-9)
-    res = cluster.choose_k(X, ks=(2, 3, 4, 5, 6, 8))
-    best = max(res, key=lambda r: r[1])
-    _dump("cluster", {"grid": [{"k": k, "silhouette": round(s, 4), "inertia": round(i, 1)}
-                               for k, s, i in res],
-                      "best_k": best[0], "best_silhouette": round(best[1], 4)})
-    _md("cluster", ["# K-Means 用户分群", "", "| k | silhouette | inertia |", "|---|---|---|"] +
-                   [f"| {k} | {round(s, 4)} | {round(i, 1)} |" for k, s, i in res] +
-                   ["", f"最优 k = {best[0]} (silhouette={round(best[1], 4)})"])
+def curve(key, series, title):
+    """用实际训练轨迹导出可直接打开的 SVG，横坐标从第一次记录开始。"""
+    y = [v for _,a in series for v in a]
+    lo,hi,n = min(y),max(y),max(len(a) for _,a in series)
+    colors = ['#007a72','#e4782c','#365bb5','#ad426e','#605495','#73801b']
+    s = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 315" font-family="Microsoft YaHei,Arial,sans-serif" font-size="15" fill="#254059">',
+         '<rect width="100%" height="100%" fill="white"/>',f'<text x="62" y="24">{title}</text>']
+    for i in range(5):
+        h=50+i*47
+        s.append(f'<path stroke="#dce5eb" d="M65 {h} H738"/><text x="4" y="{h+5}">{hi-(hi-lo)*i/4:.2f}</text>')
+        step=round((n-1)*i/4)
+        s.append(f'<text x="{65+670*step/max(1,n-1)}" y="260" text-anchor="middle">{step+1}</text>')
+    for j,(label,a) in enumerate(series):
+        points=" ".join(f"{65+670*i/max(n-1,1):.1f},{50+188*(hi-v)/max(1e-12,hi-lo):.2f}" for i,v in enumerate(a))
+        s.append(f'<polyline fill="none" stroke="{colors[j]}" stroke-width="2.6" points="{points}"/>')
+        s.append(f'<text x="{65+j*100}" y="296" fill="{colors[j]}" font-weight="bold">{label}</text>')
+    s.append('<text x="673" y="296">迭代轮次</text></svg>')
+    (OUT/(key+".svg")).write_text("".join(s),encoding="utf8")
 
 
-def _leave_out(R, ratio=0.2, seed=42):
-    """按用户留出一部分交互作为测试集, 返回 (R_train, R_test)。"""
-    rng = np.random.default_rng(seed)
-    Rtr, Rte = np.zeros_like(R), np.zeros_like(R)
-    for i in range(R.shape[0]):
-        idx = np.where(R[i] > 0)[0]
-        if len(idx) < 2:
-            Rtr[i, idx] = R[i, idx]
-            continue
-        rng.shuffle(idx)
-        cut = max(1, int(len(idx) * ratio))
-        Rte[i, idx[:cut]] = 1.0
-        Rtr[i, idx[cut:]] = 1.0
-    return Rtr, Rte
+def matrix(d):
+    return D.build_matrix(d["inter"],len(d["users"]),len(d["items"]))
 
 
-def run_recommend(d, epochs=40):
-    users, items = d["users"], d["items"]
-    R = D.build_matrix(d["inter"], len(users), len(items))
-    Rtr, Rte = _leave_out(R)
-    W = np.zeros((len(users), len(users)), dtype=np.float32)
-    for a, b, w in D.social_edges(d["social"], len(users)):
-        W[a, b] = W[b, a] = w
-    out = {}
-    for name, model in [("popularity", RC.Popularity()),
-                        ("itemknn", RC.ItemKNN(topk=30)),
-                        ("mf", RC.MF(k=16, epochs=epochs, seed=42)),
-                        ("socialmf", RC.SocialMF(k=16, epochs=epochs, alpha=0.6, seed=42))]:
-        t0 = time.time()
-        model.fit(Rtr) if name != "socialmf" else model.fit(Rtr, W)
-        S = model.score(Rtr)
-        p10 = RC.precision_at_k(Rtr, Rte, S, 10)
-        r10 = RC.recall_at_k(Rtr, Rte, S, 10)
-        cp, nc = RC.cold_start_users(Rtr, Rte, S, 10)
-        out[name] = {"p@10": round(p10, 4), "r@10": round(r10, 4),
-                     "cold_p@10": round(cp, 4), "cold_users": nc,
-                     "sec": round(time.time() - t0, 1)}
-    _dump("recommend", out)
-    _md("recommend", ["# 推荐算法对比(按用户 8:2 留出)", "",
-                      "| 算法 | P@10 | R@10 | 冷启动 P@10 | 冷启动用户数 | 耗时(s) |",
-                      "|---|---|---|---|---|---|"] +
-                     [f"| {k} | {v['p@10']} | {v['r@10']} | {v['cold_p@10']} | {v['cold_users']} | {v['sec']} |"
-                      for k, v in out.items()])
+def clustering(d):
+    R=matrix(d)
+    X=R/(np.linalg.norm(R,axis=1,keepdims=True)+1e-9)
+    logs,table,series=[],[],[]
+    for k in (2,3,4,5,6,8):
+        group=[]
+        for seed in (11,23,37,42,59):
+            history=[]
+            labels,_,sse=cluster.kmeans(X,k,seed,history=history)
+            a=dict(k=k,seed=seed,sil=cluster.silhouette(X,labels),sse=float(sse),
+                   counts=np.bincount(labels,minlength=k).tolist(),history=history)
+            logs.append(a)
+            group.append(a)
+            if seed==42:
+                series.append((f"k={k}",history))
+        vals=[r["sil"] for r in group]
+        table.append(dict(k=k,mean=float(np.mean(vals)),std=float(np.std(vals)),
+                          mean_sse=float(np.mean([r["sse"] for r in group])),
+                          smallest=min(min(r["counts"]) for r in group)))
+    choice=max(table,key=lambda r:r["mean"]-r["std"])
+    run=min((r for r in logs if r["k"]==choice["k"]),key=lambda r:r["sse"])
+    dump("cluster",dict(grid=table,chosen=choice,run=run,peak=max(logs,key=lambda r:r["sil"]),logs=logs))
+    curve("cluster",series,"簇内平方和 SSE   seed = 42")
 
 
-def run_llm(d):
-    cli = llm_client.LLMClient()
-    texts = d["texts"][:200]
-    t0 = time.time()
-    preds = [cli.moderate(t["text"]) for t in texts]
-    y = np.array([t["label"] for t in texts])
-    p = np.array([r["label"] for r in preds])
-    mt = metrics(y, p)
-    ev_ok = sum(1 for t, r in zip(texts, preds)
-                if r["evidence"] and r["evidence"] in t["text"])
-    out = {"backend": cli.backend, "model": cli.model, **mt,
-           "evidence_in_text": f"{ev_ok}/{len(texts)}",
-           "sec": round(time.time() - t0, 1)}
-    _dump("llm", out)
-    _md("llm", ["# 大模型审核模块基线", "",
-                f"- 后端: {cli.backend} / 模型: {cli.model}",
-                f"- Accuracy: {mt['accuracy']}, Macro-F1: {mt['macro_f1']}",
-                f"- 证据片段可在原文中回溯: {ev_ok}/{len(texts)}",
-                f"- 200 条耗时: {out['sec']}s"])
+def leave_out(R,seed):
+    rng=np.random.default_rng(seed)
+    test=np.zeros_like(R)
+    for i,row in enumerate(R):
+        idx=np.flatnonzero(row)
+        if len(idx)>=2:
+            rng.shuffle(idx)
+            test[i,idx[:max(1,int(.2*len(idx)))]]=1
+    return R-test,test
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--all", action="store_true")
-    ap.add_argument("--supervised", action="store_true")
-    ap.add_argument("--cluster", action="store_true")
-    ap.add_argument("--recommend", action="store_true")
-    ap.add_argument("--llm", action="store_true")
-    ap.add_argument("--epochs", type=int, default=40)
-    a = ap.parse_args()
-    d = D.load_all("data")
-    if a.all or a.supervised:
-        run_supervised(d)
-    if a.all or a.cluster:
-        run_cluster(d)
-    if a.all or a.recommend:
-        run_recommend(d, a.epochs)
-    if a.all or a.llm:
-        run_llm(d)
-    print("done ->", REPORT_DIR)
+def recommend(d):
+    R,W=matrix(d),RC.adjacency(d)
+    runs=[]
+    for seed in (42,11,23,37,59):
+        tr,te=leave_out(R,seed)
+        hybrid=RC.Hybrid().fit(tr,W)
+        scores={"Popularity":RC.Popularity().fit(tr).score(tr),"ItemKNN":hybrid.knn.score(tr),
+                "MF":RC.MF().fit(tr).score(tr),"SocialMF":hybrid.social.score(tr),"Hybrid":hybrid.score(tr)}
+        if seed==42:
+            scores["MF_original"]=original.MF(epochs=40).fit(tr).score(tr)
+            scores["SocialMF_original"]=original.SocialMF(epochs=40).fit(tr,W).score(tr)
+            scores["sign_only"]=RC.sign_only(tr,W)
+            cold=[]
+            for i in np.where(tr.sum(1)<3)[0]:
+                cold.append(dict(uid=d["users"][i]["user_id"],train=int(tr[i].sum()),test=int(te[i].sum()),
+                    friends=int((W[i]>0).sum()),
+                    hits={name:int(te[i,RC.candidates(tr[i],S[i],10)].sum()) for name,S in scores.items()}))
+            dump("cold",cold)
+        runs.append(dict(split=seed,n_test=int(te.sum()),scores={name:RC.evaluate(tr,te,S) for name,S in scores.items()}))
+    avg={k:float(np.mean([r["scores"][k]["cold_p@10"] for r in runs])) for k in runs[-1]["scores"]}
+    dump("recommend",dict(model_seed=42,epochs=40,mean_cold=avg,runs=runs))
 
 
-if __name__ == "__main__":
-    main()
+def moderation(d):
+    old,cli=OldClient(backend="mock"),llm_client.LLMClient(backend="mock")
+    rows=d["texts"][:200]
+    results=[]
+    for row in rows:
+        t=row["text"]
+        results.append(dict(**row,before=old.moderate(t),after=cli.moderate(t)))
+    def summary(key):
+        a=[r[key] for r in results]
+        risks=[(r,t) for r,t in zip(a,rows) if r["label"]!="normal"]
+        return dict(**metrics([r["label"] for r in rows],[r["label"] for r in a]),
+                    trace=sum(bool(r["evidence"]) and r["evidence"] in t["text"] for r,t in zip(a,rows)),
+                    risks=len(risks),risk_trace=sum(bool(r["evidence"]) and r["evidence"] in t["text"] for r,t in risks),
+                    triggers=sum(bool(llm_client.RULES[r["label"]].search(r["evidence"])) for r,t in risks))
+    dump("llm",dict(n=len(rows),backend="mock",before=summary("before"),after=summary("after")))
+    dump("audit_samples",results)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser()
+    jobs=dict(data=describe,supervised=supervised,cluster=clustering,recommend=recommend,llm=moderation)
+    for job in [*jobs,"all"]:
+        parser.add_argument("--"+job,action="store_true")
+    args=parser.parse_args()
+    data=D.load_all(ROOT/"data")
+    for key,fn in jobs.items():
+        if args.all or getattr(args,key):
+            fn(data)
+    if not any(vars(args).values()):
+        parser.print_help()

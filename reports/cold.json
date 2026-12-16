@@ -1,0 +1,322 @@
+[
+  {
+    "uid": "u0231",
+    "train": 2,
+    "test": 1,
+    "friends": 8,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 1,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0244",
+    "train": 2,
+    "test": 1,
+    "friends": 6,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 1,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0256",
+    "train": 2,
+    "test": 1,
+    "friends": 7,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 1,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 1,
+      "SocialMF_original": 1,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0261",
+    "train": 1,
+    "test": 1,
+    "friends": 8,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 1,
+      "SocialMF_original": 0,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0263",
+    "train": 2,
+    "test": 1,
+    "friends": 4,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 1,
+      "SocialMF_original": 0,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0272",
+    "train": 2,
+    "test": 1,
+    "friends": 6,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 1,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0276",
+    "train": 2,
+    "test": 1,
+    "friends": 15,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 1,
+      "SocialMF_original": 1,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0277",
+    "train": 1,
+    "test": 1,
+    "friends": 7,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0278",
+    "train": 2,
+    "test": 1,
+    "friends": 6,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 1,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0284",
+    "train": 2,
+    "test": 1,
+    "friends": 2,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0286",
+    "train": 1,
+    "test": 0,
+    "friends": 9,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0287",
+    "train": 1,
+    "test": 1,
+    "friends": 7,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 1,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0298",
+    "train": 1,
+    "test": 1,
+    "friends": 7,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0301",
+    "train": 2,
+    "test": 1,
+    "friends": 5,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 1,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 1
+    }
+  },
+  {
+    "uid": "u0307",
+    "train": 1,
+    "test": 0,
+    "friends": 5,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0309",
+    "train": 1,
+    "test": 1,
+    "friends": 5,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 1,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0310",
+    "train": 1,
+    "test": 1,
+    "friends": 3,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 1,
+      "MF": 1,
+      "SocialMF": 1,
+      "Hybrid": 1,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0312",
+    "train": 1,
+    "test": 1,
+    "friends": 6,
+    "hits": {
+      "Popularity": 1,
+      "ItemKNN": 1,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0319",
+    "train": 2,
+    "test": 1,
+    "friends": 7,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 1,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  },
+  {
+    "uid": "u0320",
+    "train": 0,
+    "test": 0,
+    "friends": 6,
+    "hits": {
+      "Popularity": 0,
+      "ItemKNN": 0,
+      "MF": 0,
+      "SocialMF": 0,
+      "Hybrid": 0,
+      "MF_original": 0,
+      "SocialMF_original": 0,
+      "sign_only": 0
+    }
+  }
+]
