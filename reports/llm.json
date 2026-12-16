@@ -1,8 +1,20 @@
 {
+  "n": 200,
   "backend": "mock",
-  "model": "Qwen2.5-7B-Instruct",
-  "accuracy": 0.825,
-  "macro_f1": 0.8091,
-  "evidence_in_text": "96/200",
-  "sec": 0.0
+  "before": {
+    "accuracy": 0.825,
+    "macro_f1": 0.80913,
+    "trace": 96,
+    "risks": 96,
+    "risk_trace": 96,
+    "triggers": 48
+  },
+  "after": {
+    "accuracy": 0.92,
+    "macro_f1": 0.9147,
+    "trace": 200,
+    "risks": 114,
+    "risk_trace": 114,
+    "triggers": 114
+  }
 }

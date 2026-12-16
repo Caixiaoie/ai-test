@@ -33,11 +33,14 @@ class LogisticRegression:
         self.w_ = np.zeros((d, self.n_cls_))
         self.b_ = np.zeros(self.n_cls_)
         Y = _onehot(y, self.n_cls_)
+        self.loss_ = []
         for _ in range(self.epochs):
             P = _softmax(X @ self.w_ + self.b_)
             err = P - Y
+            ce = -np.log(P[np.arange(n), y].clip(1e-15)).mean()
+            self.loss_.append(float(ce + 0.5 * self.l2 * (self.w_ ** 2).sum()))
             # 权重衰减项保证参数不会无限增长
-            self.w_ -= self.lr * (X.T @ err + self.l2 * self.w_)
+            self.w_ -= self.lr * (X.T @ err / n + self.l2 * self.w_)
             self.b_ -= self.lr * err.mean(axis=0)
         return self
 
@@ -62,7 +65,7 @@ class KNN:
         out = []
         for row in X:
             d = np.sqrt(((self.X_ - row) ** 2).sum(axis=1))
-            idx = np.argsort(d)[:self.k]
+            idx = np.argsort(d, kind="stable")[:self.k]
             w = 1.0 / (d[idx] + 1e-6)
             votes = {}
             for i, ww in zip(idx, w):
