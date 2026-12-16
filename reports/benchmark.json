@@ -1,0 +1,87 @@
+{
+  "seed": 42,
+  "os": "Windows",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "protocol": "HTTP/1.1 loopback, keep-alive, serial, k=10",
+  "p95_ms": [
+    {
+      "size": 1,
+      "mode": "before",
+      "n": 120,
+      "hits": 0,
+      "lookup": 0.0023,
+      "score": 0.36116,
+      "rank": 0.0127,
+      "explain": 0.11324,
+      "encode": 0.04816,
+      "other": 0.76419,
+      "total": 1.25364
+    },
+    {
+      "size": 1,
+      "mode": "cold",
+      "n": 120,
+      "hits": 0,
+      "lookup": 0.0024,
+      "score": 0.08775,
+      "rank": 0.0151,
+      "explain": 0.13105,
+      "encode": 0.0518,
+      "other": 0.74902,
+      "total": 1.00392
+    },
+    {
+      "size": 1,
+      "mode": "warm",
+      "n": 120,
+      "hits": 120,
+      "lookup": 0.0036,
+      "score": 0.0003,
+      "rank": 0.0006,
+      "explain": 0.0012,
+      "encode": 0.04756,
+      "other": 0.73398,
+      "total": 0.78933
+    },
+    {
+      "size": 8,
+      "mode": "before",
+      "n": 120,
+      "hits": 0,
+      "lookup": 0.0034,
+      "score": 2.96163,
+      "rank": 0.04095,
+      "explain": 0.73795,
+      "encode": 0.30027,
+      "other": 1.03902,
+      "total": 4.68373
+    },
+    {
+      "size": 8,
+      "mode": "cold",
+      "n": 120,
+      "hits": 0,
+      "lookup": 0.0034,
+      "score": 0.10071,
+      "rank": 0.04892,
+      "explain": 0.66937,
+      "encode": 0.22634,
+      "other": 0.8386,
+      "total": 1.82701
+    },
+    {
+      "size": 8,
+      "mode": "warm",
+      "n": 120,
+      "hits": 960,
+      "lookup": 0.0087,
+      "score": 0.0003,
+      "rank": 0.0006,
+      "explain": 0.0014,
+      "encode": 0.25007,
+      "other": 0.88802,
+      "total": 1.13796
+    }
+  ]
+}

@@ -120,8 +120,8 @@ class Hybrid:
 
     def batch(self, ids):
         ids = np.asarray(ids, dtype=int)
-        K = self.knn.score(self.R[ids])
-        M = self.social.P_[ids] @ self.social.Q_.T
+        K = np.einsum("bi,ij->bj", self.R[ids], self.knn.S_, optimize=False)
+        M = np.einsum("bi,ji->bj", self.social.P_[ids], self.social.Q_, optimize=False)
         mix = .55 * scale(K) + .45 * scale(M)
         scores = np.where(self.cold[ids, None], mix, K)
         scores[self.isolated[ids]] = self.pop
@@ -145,3 +145,4 @@ def evaluate(train, test, scores, k=10):
             "cold_p@10": round(float(hits[cold].sum()) / max(1, int(cold.sum())*k), 4),
             "cold_hits": int(hits[cold].sum()), "cold_users": int(cold.sum()),
             "cold_targets": int(test[cold].sum()), "hits": int(hits.sum())}
+

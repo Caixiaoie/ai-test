@@ -64,7 +64,7 @@ class Service:
         elif model.cold[i]:
             count = int(((model.W[i]>0) & (R[:,j]>0)).sum())
             reason = f"历史互动 {meta['known']} 条，{count} 位好友看过。近邻与社交分解按 55% 和 45% 融合。"
-            meta.update(method="Hybrid",friends=count,knn=float(knn),social=float(social))
+            meta.update(method="Hybrid",friends=count,knn=round(float(knn),6),social=round(float(social),6))
         else:
             contrib = R[i] * model.knn.S_[:,j]
             h = int(np.argmax(contrib))
@@ -138,3 +138,4 @@ class Service:
             stats.update(lookup=lookup-t,score=scored-lookup,rank=ranked-scored,explain=end-ranked,
                          hits=len(out)-len(miss))
         return result
+
