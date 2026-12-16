@@ -39,15 +39,17 @@ def train_test_split(rows, test_ratio=0.2, seed=42):
     return [rows[i] for i in idx[:cut]], [rows[i] for i in idx[cut:]]
 
 
-def build_text_matrix(texts):
-    """词袋 + 二元特征, 返回 X, y, vocab。"""
-    vocab = {w: i for i, w in enumerate(
-        sorted({c for t in texts for c in t["text"]}))}
+def build_text_matrix(texts, vocab=None, labels=None):
+    """字符计数词袋。可复用训练词表和标签序，忽略未知字符。"""
+    if vocab is None:
+        vocab = {w: i for i, w in enumerate(sorted({c for t in texts for c in t["text"]}))}
     X = np.zeros((len(texts), len(vocab)), dtype=np.float32)
     for i, t in enumerate(texts):
         for c in t["text"]:
+            if c not in vocab:
+                continue
             X[i, vocab[c]] += 1.0
-    labels = sorted({t["label"] for t in texts})
+    labels = labels or sorted({t["label"] for t in texts})
     y = np.array([labels.index(t["label"]) for t in texts])
     return X, y, vocab, labels
 
