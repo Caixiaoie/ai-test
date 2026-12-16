@@ -1,0 +1,17 @@
+test_invalid (test_project.Audit.test_invalid) ... ok
+test_retry (test_project.Audit.test_retry) ... ok
+test_schema (test_project.Audit.test_schema) ... ok
+test_timeout (test_project.Audit.test_timeout) ... ok
+test_unicode (test_project.Audit.test_unicode) ... ok
+test_mean_loss (test_project.Models.test_mean_loss) ... ok
+test_social_sign (test_project.Models.test_social_sign) ... ok
+test_batch (test_project.Platform.test_batch) ... ok
+test_bounds (test_project.Platform.test_bounds) ... ok
+test_catalogue (test_project.Platform.test_catalogue) ... ok
+test_publish (test_project.Platform.test_publish) ... ok
+test_split (test_project.Platform.test_split) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.529s
+
+OK

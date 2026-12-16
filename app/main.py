@@ -1,106 +1,86 @@
-"""校园社群大模型推荐与审核平台后端。
-
-启动: python app/main.py  ->  http://127.0.0.1:8000
-页面: 登录 / 发布 / 推荐流 / 审核反馈
-"""
-import json
+"""启动后访问 http://127.0.0.1:8000。课程模拟登录，仅绑定本机。"""
+from pathlib import Path
 import os
 import sys
-import time
-
-import numpy as np
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+os.environ["OPENBLAS_NUM_THREADS"]="1"
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel,Field
+from app.service import Service
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "ml"))
-sys.path.insert(0, os.path.dirname(__file__))
-
-import data as D  # noqa: E402
-import llm_client  # noqa: E402
-import recommend as RC  # noqa: E402
-
-BASE = os.path.join(os.path.dirname(__file__), "..")
-DATA = D.load_all(os.path.join(BASE, "data"))
-N_U, N_I = len(DATA["users"]), len(DATA["items"])
-R = D.build_matrix(DATA["inter"], N_U, N_I)
-W = np.zeros((N_U, N_U), dtype=np.float32)
-for a, b, w in D.social_edges(DATA["social"], N_U):
-    W[a, b] = W[b, a] = w
-
-app = FastAPI(title="Campus Rec & Moderation")
-app.mount("/static", StaticFiles(directory=os.path.join(BASE, "app", "static")), name="static")
-ENGINE = {"rec": None, "llm": llm_client.LLMClient(), "cache": {}, "audit": []}
+app=FastAPI(title="校园社群推荐与审核",docs_url=None,redoc_url=None)
+service=Service(os.getenv("CAMPUS_DB",str(ROOT/"campus.sqlite")))
+app.mount("/static",StaticFiles(directory=ROOT/"app/static"),name="static")
 
 
-@app.on_event("startup")
-def _warm():
-    t0 = time.time()
-    ENGINE["rec"] = RC.ItemKNN(topk=30).fit(R)
-    ENGINE["warm_sec"] = round(time.time() - t0, 2)
+class Login(BaseModel):
+    user_id:str
 
 
-@app.get("/", response_class=HTMLResponse)
+class Post(BaseModel):
+    text:str
+    category:str="社团活动"
+    user_id:str|None=None
+
+
+class Batch(BaseModel):
+    user_ids:list[str]=Field(min_length=1,max_length=32)
+    k:int=Field(default=10,ge=1,le=20)
+
+
+def user(uid):
+    if uid not in service.users:
+        raise HTTPException(404,"未找到该用户，请使用 u0001 至 u0320")
+    return uid
+
+
+@app.get("/")
 def index():
-    with open(os.path.join(BASE, "app", "static", "index.html"), encoding="utf-8") as f:
-        return f.read()
+    return FileResponse(ROOT/"app/static/index.html")
 
 
 @app.post("/api/login")
-def login(body: dict):
-    uid = body.get("user_id", "")
-    if uid not in {u["user_id"] for u in DATA["users"]}:
-        raise HTTPException(404, "user not found")
-    return {"user_id": uid, "name": f"用户{uid[1:]}"}
+def login(body:Login,response:Response):
+    uid=user(body.user_id)
+    response.set_cookie("campus_demo",uid,httponly=True,samesite="strict")
+    i=service.users[uid]
+    return dict(user_id=uid,name=service.data["users"][i]["dept"],known=int(service.R[i].sum()))
 
 
 @app.post("/api/publish")
-def publish(body: dict):
-    """发布内容: 先过审核, 通过后才进入推荐池。"""
-    text = (body.get("text") or "").strip()
-    if len(text) < 4:
-        raise HTTPException(400, "text too short")
-    res = ENGINE["llm"].moderate(text)
-    ENGINE["audit"].append({"text": text, **res})
-    return {"audit": res, "published": res["label"] == "normal"}
+def publish(body:Post,request:Request):
+    uid=user(body.user_id or request.cookies.get("campus_demo"))
+    try:
+        return service.publish(uid,body.text,body.category)
+    except ValueError as e:
+        raise HTTPException(400,str(e)) from e
 
 
 @app.get("/api/recommend")
-def recommend(user_id: str, k: int = 10):
-    """给指定用户返回 Top-K 推荐, 并附可核验的理由。"""
-    if user_id not in {u["user_id"] for u in DATA["users"]}:
-        raise HTTPException(404, "user not found")
-    ck = f"{user_id}:{k}"
-    if ck in ENGINE["cache"]:
-        return JSONResponse(ENGINE["cache"][ck])
-    i = int(user_id[1:]) - 1
-    S = ENGINE["rec"].score(R)
-    # 过滤掉该用户已经交互过的内容, 只保留未读候选
-    cand = [j for j in np.argsort(S[i])[::-1] if R[i, j] > 0][:k]
-    items = {it["item_id"]: it for it in DATA["items"]}
-    out = []
-    for j in cand:
-        it = items[f"i{j + 1:04d}"]
-        reason = f"与你关注方向相近的《{it['category']}》内容"
-        out.append({"item_id": it["item_id"], "title": it["title"],
-                    "category": it["category"], "score": round(float(S[i, j]), 4),
-                    "reason": ENGINE["llm"].explain(user_id, it["title"], reason)})
-    ENGINE["cache"][ck] = out
-    return JSONResponse(out)
+def recommend(user_id:str,k:int=Query(10,ge=1,le=20)):
+    return service.recommend([user(user_id)],k)[0]
+
+
+@app.post("/api/recommend/batch")
+def batch(body:Batch):
+    return service.recommend([user(u) for u in body.user_ids],body.k)
 
 
 @app.get("/api/audit")
-def audit(limit: int = 20):
-    return ENGINE["audit"][-limit:]
+def audit(request:Request,user_id:str|None=None,limit:int=Query(20,ge=1,le=100)):
+    return service.records(user(user_id or request.cookies.get("campus_demo")),limit)
 
 
 @app.get("/api/stats")
 def stats():
-    return {"users": N_U, "items": N_I, "interactions": len(DATA["inter"]),
-            "llm_backend": ENGINE["llm"].backend, "llm_model": ENGINE["llm"].model,
-            "warm_sec": ENGINE.get("warm_sec"), "cache_size": len(ENGINE["cache"])}
+    return dict(users=len(service.users),items=len(service.items),interactions=len(service.data["inter"]),
+                llm_backend=service.client.backend,llm_model=service.client.model,categories=service.categories,
+                warm_sec=round(service.warm,4),cache_size=len(service.cache),hits=service.hot)
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app,host="127.0.0.1",port=int(os.getenv("PORT","8000")))

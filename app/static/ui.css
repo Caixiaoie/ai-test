@@ -1,0 +1,64 @@
+*{box-sizing:border-box}
+:root{--ink:#142f3a;--green:#006d60;--line:#d9e4e1;--soft:#e7f4ef;--gray:#536c72}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#f4f7f5;font:16px/1.65 "Microsoft YaHei",sans-serif}
+body:has(#login:not([hidden])){background:radial-gradient(ellipse at 12% 65%,#e1f4e9,transparent 60%),#f4f7f5;min-height:100vh}
+.wrap{max-width:1140px;margin:auto;padding:0 32px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.bar,.row,.heading,nav,.logo{display:flex;align-items:center;gap:12px}
+.bar{min-height:78px;gap:20px}
+i{font-style:normal;border-radius:12px 12px 3px 12px;background:var(--green);color:white;font-size:21px;padding:1px 9px}
+.logo{font-size:23px;letter-spacing:1px;margin-right:auto;white-space:nowrap}
+small,p{color:var(--gray);font-size:14px;font-weight:400;letter-spacing:0}
+p{margin:7px 0 18px;font-size:16px}
+button,input,select,textarea{font:inherit;border-radius:9px;background:#fff;color:var(--ink);border:1px solid #ccdcd8;padding:9px 15px}
+button{font-weight:600;cursor:pointer}
+button:hover{border-color:var(--green);color:var(--green);background:var(--soft)}
+button:disabled{opacity:.6}
+nav button,.link{border-color:transparent}
+nav .active,.chips button,.tag{color:var(--green);background:var(--soft)}
+b,.link,span{color:var(--green)}
+.primary,.primary:hover{background:var(--green);color:white;border-color:transparent}
+.primary:hover{background:#00584d}
+section{padding:39px 0 70px}
+#login{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:66px;min-height:calc(95vh - 78px)}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.32}
+h1{font-size:clamp(38px,4.3vw,63px);margin:20px 0}
+h2{font-size:31px;margin:8px 0}h3{font-size:20px}
+.intro p{font-size:18px;line-height:1.94}
+.paper,article{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 30px;overflow-wrap:anywhere}
+#enter{padding:38px;box-shadow:0 14px 45px #3259510d}
+#enter small{display:block;text-align:center}
+label{display:block;margin:22px 0 8px;font-weight:600}
+input,textarea,.wide{width:100%;display:block}
+input{font-size:21px;letter-spacing:1px}
+.chips{margin:14px 0 27px}
+.chips button{font-size:14px;font-weight:400;padding:6px 11px;border:0}
+.wide{margin:14px 0;padding:12px}
+#counts{display:flex;gap:34px;margin-top:45px}
+#counts strong{font-size:28px;display:block}
+.between,.heading{justify-content:space-between}
+.heading{margin-bottom:10px}
+.person{font-weight:500;font-size:15px}
+#cards,.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.columns{grid-template-columns:1.45fr 1fr}
+article{padding:21px 24px}
+article h3{margin:12px 0}
+article p{margin-bottom:4px;font-size:15px}
+.tag{padding:3px 10px;border-radius:6px;font-size:14px}
+.bad,#error{color:#963a23;background:#fff0e7}
+#error{padding:12px 18px;border-radius:9px;margin-top:16px}
+textarea{height:150px;resize:vertical;margin-bottom:18px}
+#compose label:first-child{margin-top:0}
+#logs{display:grid;gap:15px}
+#logs p,#feedback p{white-space:pre-wrap;font-size:17px;color:var(--ink);margin:15px 0}
+mark{background:#fff0ac;color:#613f14;border-radius:3px}
+mark.ok{background:#ddf1e7;color:#164e43}
+details{margin-top:12px;font-size:14px}
+summary{color:var(--green);cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#244951;background:#f3f7f7;border-radius:9px;padding:12px;font:14px/1.5 Consolas,monospace}
+aside .link{padding-left:0;margin-top:18px}
+#feedback{margin-top:18px}
+@media(max-width:900px){.bar{flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px}nav{order:5;width:100%;justify-content:center}.heading{align-items:start;flex-direction:column;margin-bottom:18px}
+#login,.columns,#cards{grid-template-columns:1fr;gap:20px}#login{padding-top:28px}.intro h1{font-size:37px}.intro p,#counts,.logo small{display:none}
+.wrap{padding-left:16px;padding-right:16px}.paper,#enter,article{padding:19px}.row{flex-wrap:wrap;gap:8px}button,select{padding:8px 10px;font-size:14px}nav{gap:4px}#status{font-size:12px}section{padding:23px 0}}
