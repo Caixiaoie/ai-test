@@ -1,4 +1,4 @@
-"""生成校园社群演示数据集 D1/D2/D3。
+"""生成校园社群演示数据集 D1/D2/D3/D4。
 
 用法: python scripts/gen_data.py [--out data] [--seed 20260101]
 
@@ -52,14 +52,14 @@ def gen_social(rng, users):
 
 
 def gen_interactions(rng, users, items, social, n_pos=6400):
-    """按 群偏好 + 社交影响 生成交互, 用户活跃度服从长尾, 并注入 5% 误点噪声。"""
+    """按 群偏好 + 社交影响 生成交互, 用户活跃度服从长尾, 并随机标记约 5% 交互（标记不改变行为）。"""
     pref = {0: ["课程资料", "讲座信息"], 1: ["社团活动", "讲座信息"],
             2: ["二手交易", "失物招领"], 3: ["失物招领", "二手交易"]}
     friends = {}
     for e in social:
         friends.setdefault(e["src"], set()).add(e["dst"])
         friends.setdefault(e["dst"], set()).add(e["src"])
-    # 活跃度权重: 长尾分布, 末尾约 8% 用户交互数 < 3, 用于冷启动评测
+    # 活跃度权重: 长尾分布, 低频用户的实际人数由切分决定, 用于冷启动评测
     weight = [1.0 / (i + 1) ** 1.8 for i in range(len(users))]
     rows, seen = [], set()
     base = datetime(2026, 3, 1)
@@ -79,6 +79,7 @@ def gen_interactions(rng, users, items, social, n_pos=6400):
         if key in seen:
             continue
         seen.add(key)
+         # 保留原包的小时上界 20160，不能按两周解释。
         ts = base + timedelta(hours=rng.randint(0, 60 * 24 * 14))
         rows.append({"user_id": u["user_id"], "item_id": it["item_id"],
                      "ts": ts.strftime("%Y-%m-%d %H:%M:%S"), "hour": ts.hour,
@@ -114,13 +115,14 @@ def gen_texts(rng, n=900):
         for _ in range(cnt):
             idx += 1
             text = rng.choice(tpl[label]).format(t=rng.choice(TOPICS))
+            intent = label
             src = "groupA"
             if rng.random() < 0.08:  # 第二标注组, 8% 与 A 组不一致
-                other = rng.choice([x for x in tpl if x != label])
+                other = intent = rng.choice([x for x in tpl if x != label])
                 text = rng.choice(tpl[other]).format(t=rng.choice(TOPICS))
                 src = "groupB"
             rows.append({"text_id": f"t{idx:04d}", "text": text,
-                         "label": label, "label_source": src})
+                         "label": label, "label_source": src, "intent": intent})
     rng.shuffle(rows)
     return rows
 
@@ -144,8 +146,11 @@ def main():
     social = gen_social(rng, users)
     inter = gen_interactions(rng, users, items, social)
     texts = gen_texts(rng)
+    ref = [{"text_id": t["text_id"], "template_intent": t.pop("intent")} for t in texts]
+    write_csv(f"{a.out}/reference.csv", ref)
     ctx = [{"user_id": r["user_id"], "item_id": r["item_id"], "hour": r["hour"],
-            "device": r["device"], "is_weekend": int(r["hour"] >= 18)} for r in inter]
+            "device": r["device"], "is_evening": int(r["hour"] >= 18),
+            "is_weekend": int(datetime.fromisoformat(r["ts"]).weekday() >= 5)} for r in inter]
     write_csv(f"{a.out}/users.csv", users)
     write_csv(f"{a.out}/items.csv", items)
     write_csv(f"{a.out}/social.csv", social)
