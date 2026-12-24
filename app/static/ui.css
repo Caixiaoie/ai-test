@@ -62,3 +62,4 @@ aside .link{padding-left:0;margin-top:18px}
 @media(max-width:900px){.bar{flex-wrap:wrap;gap:8px;padding-top:10px;padding-bottom:10px}nav{order:5;width:100%;justify-content:center}.heading{align-items:start;flex-direction:column;margin-bottom:18px}
 #login,.columns,#cards{grid-template-columns:1fr;gap:20px}#login{padding-top:28px}.intro h1{font-size:37px}.intro p,#counts,.logo small{display:none}
 .wrap{padding-left:16px;padding-right:16px}.paper,#enter,article{padding:19px}.row{flex-wrap:wrap;gap:8px}button,select{padding:8px 10px;font-size:14px}nav{gap:4px}#status{font-size:12px}section{padding:23px 0}}
+#feedback small + small, #logs small + small {display:block;margin-top:6px;color:#923b1c}
