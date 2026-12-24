@@ -53,6 +53,7 @@ python run_demo.py
 | 规则审核 | python ml/train.py --llm | 固定 texts.csv 前 200 行 | reports/llm.json、audit_samples.json |
 | 本地模型 | python scripts/eval_qwen.py | 模型 42，同一前 200 行，按原文去重推理再按行评估 | reports/qwen.json、qwen_detail.json |
 | 展示用审核 | python scripts/qwen_smoke.py | 42，脚本中的固定句子 | reports/qwen_samples.json |
+| 推荐解释 | python scripts/check_reasons.py | 固定全量目录，模型 42，逐项复核 320 人 | reports/reasons.json |
 | HTTP 延迟 | python scripts/benchmark.py | 42，每组 10 轮预热和 120 轮计时 | reports/timings.csv、benchmark.json |
 | 回归测试 | python -m unittest discover -s tests -v | 固定用例 | reports/tests.txt |
 
