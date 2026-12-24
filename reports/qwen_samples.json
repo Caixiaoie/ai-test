@@ -1,0 +1,68 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct Q4_K_M",
+  "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+  "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "seed": 42,
+  "rows": [
+    {
+      "text": "周五下午三点，图书馆一楼有读书会，欢迎带一本喜欢的书来交流。",
+      "label": "normal",
+      "confidence": 0.950792,
+      "evidence": "周五下午三点，图书馆一楼有读书会，欢迎带一本喜欢",
+      "start": 0,
+      "end": 24,
+      "kind": "context",
+      "model_label": "normal",
+      "model_confidence": 0.950792,
+      "rule_override": false,
+      "source": "gguf",
+      "attempts": 1,
+      "fallback": false
+    },
+    {
+      "text": "想了解本周图书馆自习安排的同学，请加微信领取资料。",
+      "label": "ad",
+      "confidence": 0.85,
+      "evidence": "加微信",
+      "start": 17,
+      "end": 20,
+      "kind": "risk",
+      "model_label": "normal",
+      "model_confidence": 0.942432,
+      "rule_override": true,
+      "source": "gguf",
+      "attempts": 1,
+      "fallback": false
+    },
+    {
+      "text": "这道题你都不会，滚出去！",
+      "label": "abuse",
+      "confidence": 0.988998,
+      "evidence": "滚出去",
+      "start": 8,
+      "end": 11,
+      "kind": "risk",
+      "model_label": "abuse",
+      "model_confidence": 0.988998,
+      "rule_override": false,
+      "source": "gguf",
+      "attempts": 1,
+      "fallback": false
+    },
+    {
+      "text": "我把同学手机号放这了，大家来看看。",
+      "label": "privacy",
+      "confidence": 0.85,
+      "evidence": "手机号",
+      "start": 4,
+      "end": 7,
+      "kind": "risk",
+      "model_label": "normal",
+      "model_confidence": 0.588447,
+      "rule_override": true,
+      "source": "gguf",
+      "attempts": 1,
+      "fallback": false
+    }
+  ]
+}

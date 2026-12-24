@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# 一键复现全部基线实验
-set -e
+set -euo pipefail
 cd "$(dirname "$0")/.."
-python scripts/gen_data.py
+export OPENBLAS_NUM_THREADS=1
+python scripts/gen_data.py --seed 20260101
+python scripts/baseline.py --all
 python ml/train.py --all
-echo "基线结果已写入 reports/，启动服务: python app/main.py"
+python -m unittest discover -s tests -v
+python scripts/benchmark.py
+echo "已完成实验，运行 python run_demo.py 启动应用。"

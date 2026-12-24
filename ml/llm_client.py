@@ -8,6 +8,7 @@ from http.client import HTTPException
 
 PROFILES = {
     "mock": ("", "rules-v2"),
+    "gguf": ("", "Qwen2.5-0.5B-Instruct Q4_K_M"),
     "dashscope": ("https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen2.5-7b-instruct"),
     "deepseek": ("https://api.deepseek.com/v1", "deepseek-chat"),
     "zhipu": ("https://open.bigmodel.cn/api/paas/v4", "glm-4-9b-chat"),
@@ -54,11 +55,19 @@ class LLMClient:
         self.backend = (backend or os.getenv("LLM_BACKEND", "mock")).lower()
         url, name = PROFILES[self.backend]
         self.base_url = (base_url or os.getenv("LLM_BASE_URL") or url).rstrip("/")
-        self.model = name if self.backend == "mock" else (model or os.getenv("LLM_MODEL") or name)
+        self.model = name if self.backend in ("mock","gguf") else (model or os.getenv("LLM_MODEL") or name)
         self.api_key = api_key or os.getenv("LLM_API_KEY", "")
         self.timeout = float(os.getenv("LLM_TIMEOUT", "5"))
 
     def chat(self, messages):
+        if self.backend == "gguf":
+            from ml.local_qwen import classify
+            text = messages[-1]["content"]
+            label, confidence = classify(text)
+            match = RULES[label].search(text) if label in RULES else None
+            # 模型负责判类，应用负责引用。未识别关键词的风险引用整段供人工核查。
+            ev = match.group() if match else (text.strip()[:24] if label=="normal" else text)
+            return json.dumps(dict(label=label,confidence=confidence,evidence=ev))
         body = dict(model=self.model, messages=messages, temperature=0, max_tokens=256)
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -80,14 +89,22 @@ class LLMClient:
                 raw = self.chat([dict(role="system", content=PROMPT + hint),
                                  dict(role="user", content=text)])
                 obj = checked(text, json.loads(raw))
+                if self.backend == "gguf":
+                    rule = offline(text)
+                    raw_label, raw_score = obj["label"], obj["confidence"]
+                    override = rule["label"] != "normal" and rule["label"] != raw_label
+                    if override:
+                        obj = rule
+                    obj.update(model_label=raw_label, model_confidence=raw_score, rule_override=override)
                 return dict(obj, source=self.backend, attempts=attempt, fallback=False)
-            except (ValueError, TypeError, KeyError, IndexError, OSError, HTTPException) as exc:
+            except (ValueError, TypeError, KeyError, IndexError, OSError, HTTPException,
+                    ImportError, RuntimeError, OverflowError) as exc:
                 errors.append(type(exc).__name__)
         return dict(offline(text), source="mock", attempts=3, fallback=True, errors=errors)
 
     def explain(self, user_id, item_title, reason):
         """只允许原样引用已计算的理由，避免在线改写时引入其它数字。"""
-        if self.backend != "mock":
+        if self.backend not in ("mock","gguf"):
             try:
                 msg = [dict(role="system", content="用一句话解释推荐，仅原样引用依据，外加“推荐依据为”前缀。"),
                        dict(role="user", content=reason)]
