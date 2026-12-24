@@ -29,8 +29,9 @@ function audit(a,text) {
   const p=node('p'), chars=Array.from(text);
   p.append(chars.slice(0,a.start).join(''),node('mark',a.evidence,ok?'ok':''),chars.slice(a.end).join(''));
   box.append(line,p,node('small',(ok?'原文上下文':'风险证据')+' ['+a.start+', '+a.end+') · '+
-    (a.fallback?'离线降级':a.source==='mock'?'离线规则':a.source)+' · 模型请求 '+a.attempts+' 次'),
+    (a.fallback?'离线降级':a.source==='mock'?'离线规则':a.source==='gguf'?'本地 Qwen':a.source)+' · 模型请求 '+a.attempts+' 次'),
     details('查看审核 JSON',a));
+  if(a.rule_override)box.insertBefore(node('small','模型初判为 '+names[a.model_label]+'，触发词规则已修正结果。'),box.lastChild);
   return box;
 }
 async function go(next) {
@@ -104,7 +105,7 @@ $('#compose').onsubmit=async e=>{
   finally{$('#send').disabled=false;}
 };
 api('/api/stats').then(s=>{
-  $('#status').textContent=s.llm_backend==='mock'?'离线规则模式':s.llm_backend+' · '+s.llm_model;
+  $('#status').textContent=s.llm_backend==='mock'?'离线规则模式':s.llm_backend==='gguf'?'本地 Qwen + 规则':s.llm_backend+' · '+s.llm_model;
   for(const x of s.categories)$('#cat').append(node('option',x));
   $('#cat').value='社团活动';
   for(const [name,n] of [['用户',s.users],['内容',s.items],['互动',s.interactions]]){
