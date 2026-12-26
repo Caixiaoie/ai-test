@@ -54,4 +54,4 @@ python app/main.py
 
 ## 分支和历史
 
-lab/data-contract、lab/model-selection、lab/social-factor、lab/evidence、feature/campus、delivery/defense 分别保留数据、选参、推荐、审核、应用和交付阶段。统计本次单人非合并提交可运行 `git log --no-merges --oneline --author=Caixiaoie 5ae0ce7..main`。
+lab/data-contract、lab/model-selection、lab/social-factor、lab/evidence、feature/campus、delivery-defense 分别保留数据、选参、推荐、审核、应用和交付阶段。统计本次单人非合并提交可运行 `git log --no-merges --oneline --author=Caixiaoie 5ae0ce7..main`。
