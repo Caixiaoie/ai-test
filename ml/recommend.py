@@ -24,8 +24,8 @@ class Hybrid:
 
     def components(self, ids, *, neighbor_ablation=False):
         history, graph = self.R[ids], self.W[ids]
-        item = unit_rows(history @ self.S)
-        mf = unit_rows(self.P[ids] @ self.Q.T)
+        item = unit_rows(np.einsum("ij,jk->ik", history, self.S, dtype=np.float64))
+        mf = unit_rows(np.einsum("ij,kj->ik", self.P[ids], self.Q))
         sparse = history.sum(1, keepdims=True) < 3
         if neighbor_ablation:
             social = unit_rows(graph @ self.R)
