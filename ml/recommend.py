@@ -22,15 +22,18 @@ class Hybrid:
         self.S = neighbors(R)
         self.P, self.Q, self.loss = factorize(R, W)
 
-    def components(self, ids):
+    def components(self, ids, *, neighbor_ablation=False):
         history, graph = self.R[ids], self.W[ids]
         item = unit_rows(history @ self.S)
         mf = unit_rows(self.P[ids] @ self.Q.T)
-        social = unit_rows(graph @ self.R)
         sparse = history.sum(1, keepdims=True) < 3
-        # No neighbors: fall back to the item / factor ranker.
-        weight = np.where(sparse & (graph.sum(1, keepdims=True) > 0), .55, 0.)
-        return (1-weight)*.8*item, (1-weight)*.2*mf, weight*social
+        if neighbor_ablation:
+            social = unit_rows(graph @ self.R)
+            weight = np.where(sparse & (graph.sum(1, keepdims=True) > 0), .55, 0.)
+            return (1-weight)*.8*item, (1-weight)*.2*mf, weight*social
+        # Avoid amplifying a handful of noisy clicks in sparse histories.
+        item_weight = np.where(sparse, 0., .8)
+        return item_weight*item, (1-item_weight)*mf, np.zeros_like(item)
 
     def score(self, ids):
         return sum(self.components(ids))

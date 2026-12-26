@@ -25,6 +25,7 @@ def run():
     hybrid = Hybrid(train, W)
     traces["dense_social"] = hybrid.loss
     collect("dense_social", hybrid.P @ hybrid.Q.T)
+    collect("neighbor_mix", sum(hybrid.components(np.arange(len(train)), neighbor_ablation=True)))
     collect("hybrid", hybrid.score(np.arange(len(train))))
     save("recommend", dict(seed=42, epochs=40, test_pairs=int(test.sum()), results=results, losses=traces))
     save("cold", users)
