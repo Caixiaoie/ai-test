@@ -41,9 +41,18 @@ class LocalQwen:
             if self.engine is None:
                 self.engine = Llama(model_path=os.environ["GGUF_MODEL"], seed=42, n_ctx=2048,
                                     n_threads=4, n_gpu_layers=0, verbose=False)
-            prompt = ("<|im_start|>system\n" + SYSTEM + "只输出英文类别。<|im_end|>\n"
-                      "<|im_start|>user\n" + text.replace("<|", "＜|") +
-                      "<|im_end|>\n<|im_start|>assistant\n")
+            examples = (("发我钱，代写作业，加微信联系", "ad"),
+                        ("周五一起去自习室复习吧", "normal"),
+                        ("把别人的手机号和身份证发到群里", "privacy"),
+                        ("这都做不好，蠢货，滚出去", "abuse"),
+                        ("请问新生几点报到", "normal"),
+                        ("出售考试答案，刷单返利", "ad"))
+            prompt = "<|im_start|>system\n" + SYSTEM + "只输出英文类别。<|im_end|>\n"
+            for message, label in (() if os.getenv("QWEN_ZERO_SHOT") == "1" else examples):
+                prompt += (f"<|im_start|>user\n{message}<|im_end|>\n"
+                           f"<|im_start|>assistant\n{label}<|im_end|>\n")
+            prompt += ("<|im_start|>user\n" + text.replace("<|", "＜|") +
+                       "<|im_end|>\n<|im_start|>assistant\n")
             grammar = LlamaGrammar.from_string('root ::= "normal" | "ad" | "abuse" | "privacy"', verbose=False)
             result = self.engine(prompt, temperature=0, max_tokens=6, grammar=grammar, seed=42)
             label = result["choices"][0]["text"].strip()
