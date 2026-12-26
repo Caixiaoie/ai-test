@@ -1,0 +1,43 @@
+{
+  "seed": 42,
+  "groups": 120,
+  "users_per_group": 8,
+  "unit": "ms",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "p95": {
+    "full": {
+      "lookup": 0.1613,
+      "score": 9.3618,
+      "rank_explain": 1.1521,
+      "encode": 0.6423,
+      "other": 3.1458,
+      "total": 14.2786
+    },
+    "rows": {
+      "lookup": 0.0955,
+      "score": 0.5846,
+      "rank_explain": 0.9616,
+      "encode": 0.4596,
+      "other": 1.9283,
+      "total": 3.9296
+    },
+    "batch": {
+      "lookup": 0.0319,
+      "score": 0.1488,
+      "rank_explain": 0.7503,
+      "encode": 0.2471,
+      "other": 0.4037,
+      "total": 1.4669
+    },
+    "cached": {
+      "lookup": 0.0512,
+      "score": 0.0002,
+      "rank_explain": 0.0011,
+      "encode": 0.2596,
+      "other": 0.3749,
+      "total": 0.6616
+    }
+  }
+}

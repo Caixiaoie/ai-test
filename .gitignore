@@ -8,3 +8,5 @@ __pycache__/
 *.gguf
 .DS_Store
 tmp*/
+runtime/
+models/
