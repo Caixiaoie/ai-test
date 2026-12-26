@@ -1,0 +1,32 @@
+{
+  "seed": 20260101,
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "users": 320,
+  "items": 60,
+  "edges": 971,
+  "interactions": 5290,
+  "noise": 264,
+  "contexts": 5290,
+  "texts": 900,
+  "unique": 121,
+  "sources": {
+    "groupA": 824,
+    "groupB": 76
+  },
+  "labels": {
+    "privacy": 140,
+    "abuse": 170,
+    "ad": 190,
+    "normal": 400
+  },
+  "intent": {
+    "privacy": 139,
+    "abuse": 183,
+    "ad": 194,
+    "normal": 384
+  },
+  "agreement": 0.9155555555555556,
+  "kappa": 0.8797827653479094,
+  "wrong_weekend": 2110
+}
