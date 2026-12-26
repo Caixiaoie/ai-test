@@ -1,0 +1,124 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>松间校园社群推荐与内容审核实验报告</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}
+body{margin:0;font:15.5px/1.72 "Microsoft YaHei";color:#183735;background:#e7edeb;-webkit-print-color-adjust:exact}
+section{width:210mm;height:296.8mm;background:white;position:relative;page-break-after:always;padding:16mm 17mm 17mm;margin:0 auto}
+section:last-child{page-break-after:auto}
+h1,h2,h3{line-height:1.35;letter-spacing:.02em;color:#103b35}
+h1{font-size:36px;margin:22px 0 13px}h2{font-size:28px;margin:18px 0 20px}h3{font-size:19px;margin:22px 0 6px;color:#08654e}
+p{margin:7px 0 12px;text-align:justify}header,footer{display:flex;justify-content:space-between;font-size:13px;letter-spacing:1px;color:#17624d}
+header{padding-bottom:10px;border-bottom:2px solid #17624d}footer{position:absolute;bottom:11mm;left:17mm;right:17mm;letter-spacing:0;border-top:1px solid #c0d2cd;padding-top:8px}
+table{width:100%;border-collapse:collapse;margin:12px 0 14px;font-size:14px;line-height:1.55}td,th{padding:8px 10px;border-bottom:1px solid #d4e1de;text-align:left}
+tr:nth-child(even){background:#f1f6f3}th{color:white;background:#1a584c;font-weight:500}
+code,pre{font-family:Consolas,"Microsoft YaHei";font-size:14px}
+pre{background:#edf4ef;padding:15px;white-space:pre-wrap;line-height:1.6;color:#13493c}
+img{display:block;max-width:100%;margin:auto}figure{margin:12px 0}figcaption,.source{font-size:13px;line-height:1.5;color:#566e6a;margin:6px 0}
+.lead{font-size:18px}.note{padding:12px 16px;background:#eff6f1;border-left:4px solid #197056;margin-top:12px}
+.flow{display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0}.flow b{background:#e9f2ed;color:#1a584c;font-weight:600;flex:1;padding:10px;text-align:center}
+.tight td,.tight th{padding:6px 8px}.tight td:first-child{white-space:nowrap}
+a{color:#16654c;text-decoration:none}.cover{width:100%;height:243px;object-fit:cover;object-position:50% 45%}
+section:nth-of-type(8){font-size:14.5px;line-height:1.55}
+section:nth-of-type(8) td{font-size:13.5px;line-height:1.45;padding:5px 8px}
+section:nth-of-type(8) h3{margin-top:13px}
+section:nth-of-type(8) pre{padding:9px;margin:8px 0;line-height:1.43}
+.source{text-align:left}
+</style><body><section><header><b>松间　 /　人工智能课程综合项目</b><span>项目摘要</span></header><h1>松间校园社群推荐与内容审核</h1>
+<p class="lead">人工智能课程综合项目实验报告　·　Caixiaoie　·　单人组</p>
+<img class="cover" src="../app/static/campus.svg">
+<h3>实验问题</h3>
+<p>用户只有一两次交互时，加入好友关系能否改善推荐？审核模块给出的证据能否逐字定位？本项目以教师原始代码为对照，在同一套合成数据上复现实验，并实现可在普通 CPU 上离线演示的四页应用。</p>
+<h3>主要结果</h3>
+<p>固定留出下，原始 SocialMF 在冷启动组命中 2 次。仅改正社交项的方向后命中 6 次，按完整目标训练后命中 10 次。额外五次划分中，冷启动均值仍低于 ItemKNN，因而不能把单次改善推广到所有划分。</p>
+<p>在同一批 200 条文本中，证据可回溯数由 96 提高到 200。本地 Qwen 经规则复核后准确率为 84.0%。批量缓存预热后，每组 8 人请求的本机 P95 由 14.28 ms 降到 0.66 ms。</p>
+<table><tr><th>成员</th><th>分工范围</th><th>组内占比</th></tr><tr><td>Caixiaoie</td><td>数据、算法、应用、测试与答辩材料</td><td>100%</td></tr></table>
+<p class="source">按单人组统计。开发与材料整理使用 Codex 辅助。实验依据见第 3 至 8 页。<br>源码及完整提交历史　<a href="https://github.com/Caixiaoie/ai-test">https://github.com/Caixiaoie/ai-test</a></p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>01　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>设计与数据</span></header><h2>从账号选择到审核记录</h2>
+<p>用户选择演示账号后，推荐流显示未读内容及排序依据。发布时先审核，只有正常内容进入其他用户可见的新帖池。作者可在审核记录中查看原文、证据和模型来源。</p>
+<h3>模块与数据流</h3>
+<div class="flow"><b>登录与推荐流</b>→<b>HTTP 接口</b>→<b>缓存与批处理</b>→<b>排序与解释</b></div>
+<div class="flow"><b>发布动态</b>→<b>审核与证据校验</b>→<b>个人记录</b>→<b>过审入池</b></div>
+<div class="flow"><b>合成数据</b>→<b>训练与留出评估</b>→<b>因子与相似度</b>→<b>在线排序</b></div>
+<p class="source">图 1　发布成功后清除旧缓存。模型在服务启动时拟合，离线评测单独使用留出集。</p>
+<h3>数据表与主键</h3>
+<table><tr><th>表</th><th>行数</th><th>字段与用途</th></tr>
+<tr><td>users / items</td><td>320 / 60</td><td>用户与物品编号为主键，物品记录类别和作者</td></tr>
+<tr><td>D1 interactions</td><td>5,290</td><td>用户和物品组合唯一，含时间、行为、停留与噪声标志</td></tr>
+<tr><td>D2 texts</td><td>900</td><td>文本编号、正文、标签、模拟组别、生成模板意图</td></tr>
+<tr><td>D3 social</td><td>971</td><td>源、目标和权重。每对只存一次，读入后对称化</td></tr>
+<tr><td>D4 context</td><td>5,290</td><td>按交互键逐行匹配设备、小时、周末与晚间</td></tr></table>
+<h3>如何理解标注一致性</h3>
+<p>保持教师生成器随机序列不变。组 B 的 76 条样本沿用原标签却换了模板。用模板意图与保留标签比较，观察一致率为 824/900，即 91.56%。按两侧类别频率计算偶然一致率 pₑ，κ = (pₒ − pₑ)/(1 − pₑ) = 0.8798。这是模拟偏差，不能解释为两位真人独立标注的可靠性。</p>
+<p>D1 的 264 个误点标志在生成后随机赋予，训练时保留这些交互以对齐原版。原版把晚间作为周末，有 2,110 行与实际星期不符。修复后两列独立保留。</p>
+<p class="source">数据种子 20260101　·　scripts/gen_data.py → data/*.csv　·　python -m ml.quality → reports/quality.json</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>02　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>分类验证</span></header><h2>逻辑回归如何选择训练轮数</h2>
+<p>900 条语料只含 121 种原文。为避免相同句子跨集合，按原文分组，以种子 7 打乱，训练、验证和测试各含 72、24、25 组，对应 532、219、149 条。词表只用拟合集建立，单字和相邻双字采用出现位。标签来源和模板意图不作输入。</p>
+<h3>搜索规则与梯度修正</h3>
+<p>对平均交叉熵加上 λ‖W‖²/2。权重梯度为 Xᵀ(P−Y)/n + λW，偏置梯度为每列误差均值。搜索学习率 0.1、0.35、0.8，L2 系数 0.001、0.01、0.1，训练 60 或 180 轮，共 18 组。模型按验证集 Macro-F1 比较。</p>
+<figure><img src="../reports/loss.svg" width="500"><figcaption>图 2　每组逐轮目标值。绿色为所选配置，灰色为其余配置，部分轨迹重合。</figcaption></figure>
+<p>允许距最优 0.005 以内的方案优先选更少轮次，同轮数看 F1，再选更小步长，仍平局则取网格首项。实际最优为 0.8817，所选学习率 0.1、L2 为 0.001、60 轮并列最优。延长到 180 轮没有带来验证收益。选定后合并训练和验证集重新拟合。</p>
+<table class="tight"><tr><th>相同测试集</th><th>逻辑回归</th><th>KNN k=3</th><th>高斯朴素贝叶斯</th><th>CART 深度 6</th></tr><tr><td>Accuracy</td><td>0.9396</td><td>0.8859</td><td>0.8523</td><td>0.8859</td></tr><tr><td>Macro-F1</td><td>0.9330</td><td>0.8878</td><td>0.8566</td><td>0.8719</td></tr></table>
+<p class="source">python ml/train.py --supervised　·　ml/features.py、logistic.py、supervised.py<br>reports/lr_grid.json 逐轮日志　·　reports/supervised.json 记录切分、选择、混淆矩阵与复训轨迹。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>03　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>聚类验证</span></header><h2>两簇方案在不同初始化下更稳定</h2>
+<p>对 320 × 60 的二值交互矩阵逐行做 L2 归一化，零向量保留为零。对每个候选 k 分别用 7、19、42、73、101 随机初始化。每轮先分配最近中心，再更新均值。标签不变时停止，上限 100 轮。单例簇轮廓系数记零。</p>
+<table class="tight"><tr><th>簇数 k</th><th>平均轮廓系数</th><th>总体标准差</th><th>中位表现的种子</th></tr>
+<tr><td>2</td><td>0.14335</td><td>0.00006</td><td>7</td></tr><tr><td>3</td><td>0.12051</td><td>0.00826</td><td>73</td></tr><tr><td>4</td><td>0.09734</td><td>0.00703</td><td>7</td></tr><tr><td>5</td><td>0.08291</td><td>0.01283</td><td>73</td></tr><tr><td>6</td><td>0.06836</td><td>0.02384</td><td>7</td></tr><tr><td>8</td><td>0.06534</td><td>0.01287</td><td>101</td></tr></table>
+<figure><img src="../reports/sse.svg" width="490"><figcaption>图 3　30 次聚类的簇内平方和。不同 k 的 SSE 不直接作为模型优劣判据。</figcaption></figure>
+<p>以每个 k 的平均轮廓系数选簇数，再选择中位表现的那次运行，降低偶然初始化的影响。最终两簇为 167 人和 153 人，SSE 由 232.84 降到 205.13。加大 k 往往能降低 SSE，却没有提高这里的平均轮廓系数。</p>
+<p class="note">轮廓系数整体偏低。分群只用于分析，不能据此给每个人贴上确定的兴趣标签，也没有将全量聚类结果泄漏到推荐测试中。</p>
+<p class="source">python ml/train.py --cluster　·　ml/cluster.py → reports/cluster_grid.json、cluster.json、sse.svg</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>04　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>推荐实验</span></header><h2>冷启动组从 2 次命中增加到 10 次</h2>
+<p>每位用户随机留出约 20% 的交互，少于两条时不留出。训练交互少于三条的 20 人组成冷启动组，共 17 个可命中目标。沿用教师分母，P@10 = 命中数 ÷（用户数 × 10），无留出目标者也参与计算。排序排除训练集已交互项，R@10 为总命中除以全部留出正例。</p>
+<table class="tight"><tr><th>固定种子 42</th><th>P@10</th><th>R@10</th><th>冷启动 P@10</th><th>冷命中</th></tr>
+<tr><td>ItemKNN</td><td>0.2153</td><td>0.7103</td><td>0.045</td><td>9</td></tr><tr><td>原版 MF</td><td>0.1781</td><td>0.5876</td><td>0.020</td><td>4</td></tr><tr><td>原版 SocialMF</td><td>0.1422</td><td>0.4691</td><td>0.010</td><td>2</td></tr><tr><td>仅反转社交项</td><td>0.1950</td><td>0.6433</td><td>0.030</td><td>6</td></tr><tr><td>全矩阵 MF</td><td>0.1994</td><td>0.6577</td><td>0.040</td><td>8</td></tr><tr><td>全矩阵 SocialMF</td><td>0.2131</td><td>0.7031</td><td>0.050</td><td>10</td></tr><tr><td>额外混入邻居热度</td><td>0.2153</td><td>0.7103</td><td>0.025</td><td>5</td></tr><tr><td>最终分层推荐</td><td>0.2169</td><td>0.7155</td><td>0.050</td><td>10</td></tr></table>
+<h3>社交正则为何失效</h3>
+<p>令 L = D − W。邻居越相似，图惩罚 α tr(PᵀLP) 越小。原实现把加权差加到 P 上，使好友向量相互远离。仅改符号后，命中从 2 增至 6。完整修正采用全矩阵平方损失，对称图梯度为 2αLP，沿负梯度同步更新 P、Q。因子维度 16，学习率 0.01，λ = 0.05，α = 0.6，共 40 轮。</p>
+<p>冷用户用修正后的 SocialMF，其他用户对逐行归一化的 ItemKNN 与 SocialMF 分别赋权 0.8、0.2。冷用户额外混入 55% 邻居热度只命中 5 次，未采用。全矩阵训练把未观测项按零处理，可能低估用户尚未接触的内容。</p>
+<h3>更换留出集后的结果</h3>
+<p>种子 42 用于诊断和方案调整。另用 11、23、37、51、79 留出，初始化固定为 42。分层方案平均总体 P@10 为 0.2150，高于 ItemKNN 的 0.2124。冷启动均值为 0.038，低于 ItemKNN 的 0.041。冷用户样本少，单一划分不足以证明稳定优势。</p>
+<p class="source">python ml/train.py --recommend　·　ml/comparison.py 与 robustness.py<br>reports/recommend.json、cold.json、robustness.json。cold.json 的物品下标从零起。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>05　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>审核实验</span></header><h2>证据可定位，分类仍可能出错</h2>
+<p>取 D2 文件前 200 条，按保留标签计算分类指标。审核对象需有合法类别、有效置信度和原文中的连续引文。正常消息也保留摘录。证据核验要求非空且 text[start:end] 与 evidence 逐字相等，区间左闭右开。</p>
+<table class="tight"><tr><th>处理方式</th><th>Accuracy</th><th>Macro-F1</th><th>非空原文证据</th></tr>
+<tr><td>教师原版 mock</td><td>0.825</td><td>0.8091</td><td>96 / 200</td></tr>
+<tr><td>Qwen 无示例初判</td><td>0.465</td><td>0.1587</td><td>仅评类别</td></tr>
+<tr><td>Qwen 六示例初判</td><td>0.605</td><td>0.4892</td><td>仅评类别</td></tr>
+<tr><td>Qwen 加规则复核</td><td>0.840</td><td>0.8352</td><td>200 / 200</td></tr>
+<tr><td>离线规则独立运行</td><td>0.920</td><td>0.9147</td><td>200 / 200</td></tr></table>
+<h3>本地推断与纠正规则</h3>
+<p>本机使用 Qwen2.5-0.5B-Instruct 的 Q4_K_M 量化权重，温度为零、种子 42。无示例时全部初判正常。增加六条示例后，模型仍未识别出广告类。复核规则纠正了 53 条冲突，保留 147 条初判。模板词与规则高度重合，不能凭此断定规则在开放场景下也占优。此批数据用于提示调试和诊断，不是独立盲测。</p>
+<pre>原文　公选课选课资料免费领，加微信
+{"label":"ad", "initial":"normal", "evidence":"加微信",
+ "start":11, "end":14, "source":"rule_correction",
+ "confidence":0.6, "attempts":1, "degraded":false}</pre>
+<p>本地模型只负责类别，未提供模型概率时显示 null。规则分 0.6 是固定标记。外部兼容接口返回 JSON，字段错误、超时或伪造引文最多共尝试三次，随后标记 fallback 并执行本地规则。规则复核与接口失败分别记录，降级仍有漏判风险。</p>
+<p class="source">ml/audit_eval.py → reports/mock.json、gguf.json 及对应 *_examples.json。无示例复现方式见 reports/model.txt 和 zero_shot.json。图示样例来自 docs/screens/evidence.png。教师结果见 reports/original/llm.json。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>06　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>工程性能</span></header><h2>批量查询减少重复计算</h2>
+<p>在本机环回 HTTP 上复用同一连接，每组随机选 8 个不重复账号，每人 10 条。种子 42，共 120 组，按相同顺序比较四个版本。各版预热 10 组，热缓存版额外预装全部账号。客户端使用高精度计时，接收完响应体后停止，之后才反序列化比对内容。</p>
+<table class="tight"><tr><th>分段 P95（ms）</th><th>逐次全量</th><th>逐次按行</th><th>批量无缓存</th><th>批量热缓存</th></tr>
+<tr><td>参数和缓存查询</td><td>0.1613</td><td>0.0955</td><td>0.0319</td><td>0.0512</td></tr><tr><td>矩阵打分</td><td>9.3618</td><td>0.5846</td><td>0.1488</td><td>0.0002</td></tr><tr><td>排序和理由</td><td>1.1521</td><td>0.9616</td><td>0.7503</td><td>0.0011</td></tr><tr><td>响应编码</td><td>0.6423</td><td>0.4596</td><td>0.2471</td><td>0.2596</td></tr><tr><td>其余开销</td><td>3.1458</td><td>1.9283</td><td>0.4037</td><td>0.3749</td></tr><tr><td>整组端到端</td><td>14.2786</td><td>3.9296</td><td>1.4669</td><td>0.6616</td></tr></table>
+<p class="source">表中每列以组为单位。逐次模式每组发 8 次请求，批量模式发 1 次。先对组内分段求和，再分别取 P95。分位数不能直接相加。其余开销含传输、调度与请求解析。</p>
+<h3>缓存与批量处理的边界</h3>
+<p>对照版本沿用全矩阵计算方式，统一使用已修复的推荐算法、理由和候选过滤，避免将功能差异算成加速收益。批量端点按账号去重后对未命中行一次打分，再恢复输入顺序。缓存键包含账号与 k，容量 512，过期时间 60 秒。过审发布会清空缓存，下一次请求重新计算。</p>
+<p>全量打分是原始瓶颈。热缓存下，编码及 HTTP 开销占主导。结果只反映单机、顺序、已预热的读请求，不含启动训练和大模型审核，也不能外推到多用户并发。实际冷缓存情况可参考批量无缓存列。</p>
+<h3>可解释性验收</h3>
+<p>固定内容池中，320 个账号返回 3,079 条推荐。2,979 条可回算历史物品余弦，100 条仅给出因子依据。10 个账号已无合格候选。程序逐条检查排除已读和本人内容、分数加和、内积、理由来源及批量输出一致性。</p>
+<p class="source">python -m scripts.benchmark → reports/latency.csv、benchmark.json。Windows 11，Python 3.12.14，NumPy 2.3.5。python -m scripts.verify → reports/checks.json。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>07　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>实现核对</span></header><h2>基线走查与现场复现</h2>
+<p>原版保存在 baseline/，来源为仓库根提交 4819e35。下表区分注释偏差和评估设计问题，完整文件定位与测试见 docs/audit.md。</p>
+<table class="tight"><tr><th>原版位置</th><th>核对结果与处理依据</th></tr>
+<tr><td>gen_data</td><td>周末按时刻判断，改用星期。目标量受尝试上限影响，误点只是事后标记。模板替换时记录实际意图，供一致性计算。</td></tr><tr><td>data / train</td><td>原版只统计单字次数，全体数据建词表并按测试分排序。加入相邻双字，按组切分，验证集选参。</td></tr><tr><td>supervised</td><td>权重用误差和、截距用均值。统一为平均损失梯度，通过差分核验。</td></tr><tr><td>cluster</td><td>初始标签全零可能提前停止，同配置重复拟合。改为负一哨兵并复用轨迹。</td></tr><tr><td>MF / SocialMF</td><td>只更新正例且先改 P 再算 Q，与全矩阵目标不符。改为同步梯度，纠正社交项方向及对称系数。</td></tr><tr><td>llm_client</td><td>前缀替代触发证据，解析失败默认正常。改为核验引文、记录重试与显式降级。</td></tr><tr><td>app / recommend</td><td>大于零的条件选中了已读项。改为未读过滤，补充作者排除、数值依据、过期缓存和批处理。</td></tr><tr><td>publish / audit</td><td>返回发布标志却未入池，审核列表混合账号。过审入池并失效缓存，审核按演示账号过滤。</td></tr></table>
+<h3>为何与任务书的部分数字不同</h3>
+<p>任务书参考值另列在 docs/reference.md。本机直接重跑原始脚本，最优分类为高斯朴素贝叶斯，Macro-F1 为 0.8999，聚类 k=2 得 0.1432，MF 与 SocialMF 的总体 P@10 为 0.1781 和 0.1422。不能只凭现有文件确定差异原因，报告以本机同条件对照为准。</p>
+<h3>答辩抽查</h3>
+<pre>python scripts/gen_data.py
+python ml/train.py --recommend
+python ml/train.py --llm
+python -m unittest discover -s tests -v
+python -m scripts.verify</pre>
+<p>第一处核对 cold.json 中 SocialMF 和 hybrid 的 hits 总和。第二处从 mock_examples.json 任选一条，按 start 和 end 切片。完整复跑使用 python ml/train.py --all，模型实测及性能另按 README 执行。</p>
+<p class="source">原版复跑脚本 scripts/baseline.py → reports/original/*.json。接口契约、状态和存储边界见 docs/interface.md。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>08　/　09</b></footer></section>
+<section><header><b>松间　 /　人工智能课程综合项目</b><span>应用演示</span></header><h2>从推荐理由到发布结果</h2>
+<figure><img src="screens/proof.png" width="570"><figcaption>图 4　账号 u0101 的推荐流。展开首项后可查看历史项 i0060、候选 i0015 和两个加权分数。</figcaption></figure>
+<figure><img src="screens/history.png" width="570"><figcaption>图 5　同一账号先后尝试营销、隐私和普通消息，系统保留两条拦截记录和一条发布记录。</figcaption></figure>
+<p>切换到 u0309 后，编号 3 的过审动态出现在推荐流首位，个人审核记录为空。账号切换只模拟课堂身份，不具有真实登录的安全性。服务只监听本机地址，重启后不保留临时帖子和审核记录。</p>
+<p class="source">实机画面见 docs/screens/。Windows 离线包双击 Start.cmd，源码版使用 python app/main.py。</p><footer><span>Caixiaoie　 ·　校园社群推荐与内容审核</span><b>09　/　09</b></footer></section></body></html>
