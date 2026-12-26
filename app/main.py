@@ -13,7 +13,8 @@ sys.path.insert(0, str(ROOT))
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 from app.service import Campus
 
-ASSETS = {"/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"),
+ASSETS = {"/catalog.json": ("catalog.json", "application/json"),
+          "/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"),
           "/style.css": ("style.css", "text/css"), "/campus.svg": ("campus.svg", "image/svg+xml")}
 
 
