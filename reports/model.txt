@@ -1,0 +1,6 @@
+Qwen2.5-0.5B-Instruct / qwen2.5-0.5b-instruct-q4_k_m.gguf
+SHA256 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+llama-cpp-python 0.3.19, CPU 4 threads, context 2048, seed 42, temperature 0.
+Run python -m ml.audit_eval gguf after setting GGUF_MODEL to the local file.
+QWEN_ZERO_SHOT=1 disables examples. Save the resulting gguf.json separately as zero_shot.json.
+The first 200 records are a diagnostic sample, not a held-out model-selection benchmark.
