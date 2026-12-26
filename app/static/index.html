@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>松间 · 校园社群</title><link rel="stylesheet" href="/style.css"><script src="/ui.js" defer></script></head>
+<body><header><div class="shell"><strong class="brand"><i>松</i> 松间 <small>校园社群</small></strong>
+<nav hidden><button data-view="feed">推荐流</button><button data-view="write">发布</button><button data-view="history">审核记录</button></nav>
+<button id="logout" hidden>切换账号</button></div></header>
+<main class="shell"><div id="error" role="alert" hidden></div>
+<section id="login">
+<div class="entry"><span class="kicker">松间社区　 /　校园生活</span>
+<h1>欢迎回到松间</h1><p>发现校园新鲜事，分享你的日常。</p>
+<form id="signin"><label for="uid">演示账号</label><input id="uid" required value="u0101" maxlength="5" autocomplete="off">
+<div class="hints"><button type="button" data-user="u0101">活跃用户</button><button type="button" data-user="u0309">少量交互</button><button type="button" data-user="u0320">新用户</button></div>
+<button class="primary wide">进入社群　 →</button></form><small id="status"></small></div>
+<div class="picture"><img src="/campus.svg" alt="晚霞下的校园钟楼与松林"></div></section>
+<section id="feed" hidden><div class="heading"><div><span class="kicker" id="profile"></span><h1>为你推荐</h1></div>
+<div><button id="refresh">刷新</button><button class="primary" data-view="write">＋ 发布动态</button></div></div>
+<div id="cards"></div></section>
+<section id="write" hidden><div class="heading"><div><span class="kicker">社区广场</span><h1>发布动态</h1></div></div>
+<div class="columns"><form class="paper" id="publish"><label for="body">分享校园里的新鲜事</label>
+<textarea id="body" minlength="4" maxlength="500" required placeholder="今天有什么想分享的？"></textarea>
+<div class="row"><small id="length">0 / 500</small><button class="primary" id="submit">审核并发布</button></div>
+<p>试用示例</p><div class="hints"><button type="button" data-example="食堂二楼新窗口体验不错，分享给大家">校园分享</button>
+<button type="button" data-example="公选课选课资料免费领，加微信">营销推广</button><button type="button" data-example="食堂二楼新窗口群里有人的身份证号，大家评评理">个人隐私</button></div></form>
+<aside id="feedback" aria-live="polite"></aside></div></section>
+<section id="history" hidden><div class="heading"><div><span class="kicker">本次服务运行期间 · 最近 50 条</span><h1>审核记录</h1></div>
+<button class="primary" data-view="write">发布动态</button></div><div id="records"></div></section>
+</main><footer class="shell">松间校园社群　 /　仅供课程演示，使用合成数据。请勿提交真实个人信息。</footer></body></html>
