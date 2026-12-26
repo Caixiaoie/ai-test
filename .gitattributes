@@ -1,6 +1,0 @@
-*.csv -text
-*.cmd text eol=crlf
-*.sh text eol=lf
-*.png binary
-*.pdf binary
-*.pptx binary
